@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduCore | Student Management</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div>
+          <div class="brand-name">EduCore</div>
+          <div class="brand-sub">Student Management</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-section">Overview</div>
+        <a href="#dashboard" class="nav-link" data-route="dashboard"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></a>
+        <div class="nav-section">Management</div>
+        <a href="#students" class="nav-link" data-route="students"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
+        <a href="#courses" class="nav-link" data-route="courses"><i class="fa-solid fa-book-open"></i><span>Courses</span></a>
+        <a href="#attendance" class="nav-link" data-route="attendance"><i class="fa-solid fa-calendar-check"></i><span>Attendance</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="dbStatus"><span class="dot"></span><span>Checking server…</span></div>
+      </div>
+    </aside>
+
+    <div class="backdrop" id="backdrop"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
+        <div class="topbar-title">
+          <h1 id="pageTitle">Dashboard</h1>
+          <p id="pageSubtitle" class="muted"></p>
+        </div>
+        <div class="topbar-date"><i class="fa-regular fa-calendar"></i><span id="todayLabel"></span></div>
+      </header>
+
+      <!-- Dashboard -->
+      <section class="view" id="view-dashboard" hidden>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="fa-solid fa-users"></i></div>
+            <div>
+              <div class="stat-label">Total students</div>
+              <div class="stat-value" id="statTotalStudents">–</div>
+              <div class="stat-sub" id="statInactive"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="fa-solid fa-user-check"></i></div>
+            <div>
+              <div class="stat-label">Active students</div>
+              <div class="stat-value" id="statActiveStudents">–</div>
+              <div class="stat-sub" id="statActivePct"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon indigo"><i class="fa-solid fa-book"></i></div>
+            <div>
+              <div class="stat-label">Total courses</div>
+              <div class="stat-value" id="statCourses">–</div>
+              <div class="stat-sub">Offered this term</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber"><i class="fa-solid fa-chart-line"></i></div>
+            <div>
+              <div class="stat-label">Attendance rate</div>
+              <div class="stat-value" id="statAttendance">–</div>
+              <div class="stat-sub" id="statAttendanceSub"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button class="btn btn-primary" data-goto="students" data-open="add-student"><i class="fa-solid fa-user-plus"></i> Add student</button>
+          <button class="btn btn-outline" data-goto="courses" data-open="add-course"><i class="fa-solid fa-plus"></i> Add course</button>
+          <button class="btn btn-outline" data-goto="attendance"><i class="fa-solid fa-calendar-check"></i> Mark attendance</button>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card span-2">
+            <div class="card-header">
+              <div>
+                <h3>Students per course</h3>
+                <p class="muted">Enrollment distribution across courses</p>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartCourses"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h3>Student status</h3>
+                <p class="muted">Active vs inactive</p>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartStatus"></canvas></div>
+          </div>
+          <div class="card chart-card span-3">
+            <div class="card-header">
+              <div>
+                <h3>Attendance trend</h3>
+                <p class="muted">Daily attendance percentage over the last 14 days</p>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartTrend"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Students -->
+      <section class="view" id="view-students" hidden>
+        <div class="toolbar">
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="studentSearch" placeholder="Search by name, email or phone…" autocomplete="off" />
+          </div>
+          <select id="studentCourseFilter" aria-label="Filter by course"><option value="">All courses</option></select>
+          <select id="studentStatusFilter" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          <button class="btn btn-primary" id="addStudentBtn"><i class="fa-solid fa-user-plus"></i> Add student</button>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>ID</th><th>Student</th><th>Email</th><th>Phone</th><th>Course</th>
+                  <th>Date of birth</th><th>Status</th><th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentsBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="studentsEmpty" hidden>
+            <i class="fa-solid fa-user-slash"></i>
+            <p>No students match your search or filters.</p>
+          </div>
+          <div class="table-footer muted" id="studentsCount"></div>
+        </div>
+      </section>
+
+      <!-- Courses -->
+      <section class="view" id="view-courses" hidden>
+        <div class="toolbar">
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="courseSearch" placeholder="Search by code or name…" autocomplete="off" />
+          </div>
+          <button class="btn btn-primary" id="addCourseBtn"><i class="fa-solid fa-plus"></i> Add course</button>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Code</th><th>Course name</th><th>Credits</th><th>Enrolled</th><th>Description</th><th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="coursesBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="coursesEmpty" hidden>
+            <i class="fa-solid fa-book-open"></i>
+            <p>No courses found. Create your first course to get started.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Attendance -->
+      <section class="view" id="view-attendance" hidden>
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="mark" role="tab"><i class="fa-solid fa-pen-to-square"></i> Mark attendance</button>
+          <button class="tab" data-tab="history" role="tab"><i class="fa-solid fa-clock-rotate-left"></i> History &amp; reports</button>
+        </div>
+
+        <div class="tab-panel" id="tab-mark">
+          <div class="card">
+            <div class="attendance-controls">
+              <div class="field">
+                <label for="markCourse">Course</label>
+                <select id="markCourse"></select>
+              </div>
+              <div class="field">
+                <label for="markDate">Date</label>
+                <input type="date" id="markDate" />
+              </div>
+              <div class="bulk-actions">
+                <button class="btn btn-success-soft btn-sm" id="markAllPresent"><i class="fa-solid fa-check-double"></i> All present</button>
+                <button class="btn btn-danger-soft btn-sm" id="markAllAbsent"><i class="fa-solid fa-xmark"></i> All absent</button>
+              </div>
+            </div>
+            <div class="mark-summary" id="markSummary"></div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th>ID</th><th>Student</th><th class="status-col">Attendance</th></tr>
+                </thead>
+                <tbody id="rosterBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="rosterEmpty" hidden>
+              <i class="fa-solid fa-users-slash"></i>
+              <p>No students are enrolled in this course yet.</p>
+            </div>
+            <div class="form-footer">
+              <button class="btn btn-primary" id="saveAttendanceBtn"><i class="fa-solid fa-floppy-disk"></i> Save attendance</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-history" hidden>
+          <div class="toolbar">
+            <div class="field inline">
+              <label for="historyFrom">From</label>
+              <input type="date" id="historyFrom" />
+            </div>
+            <div class="field inline">
+              <label for="historyTo">To</label>
+              <input type="date" id="historyTo" />
+            </div>
+            <select id="historyCourse" aria-label="Filter by course"><option value="">All courses</option></select>
+            <select id="historyStudent" aria-label="Filter by student"><option value="">All students</option></select>
+            <button class="btn btn-primary" id="applyHistoryFilters"><i class="fa-solid fa-filter"></i> Apply filters</button>
+            <button class="btn btn-ghost" id="clearHistoryFilters"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+          </div>
+
+          <div class="card table-card">
+            <div class="card-header"><div><h3>Attendance percentage</h3><p class="muted">Calculated for the selected date range and course</p></div></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th>Student</th><th>Course</th><th>Present</th><th>Absent</th><th>Total</th><th class="status-col">Attendance %</th></tr>
+                </thead>
+                <tbody id="summaryBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="card-header"><div><h3>Attendance records</h3><p class="muted">Most recent first (up to 500 records)</p></div></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th>Date</th><th>Student</th><th>Course</th><th>Status</th><th class="actions-col">Actions</th></tr>
+                </thead>
+                <tbody id="historyBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="historyEmpty" hidden>
+              <i class="fa-regular fa-calendar-xmark"></i>
+              <p>No attendance records match these filters.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-root" id="modalRoot" hidden></div>
+  <div class="toast-container" id="toasts" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/students.js"></script>
+  <script src="js/courses.js"></script>
+  <script src="js/attendance.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
